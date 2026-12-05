@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#14110f" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="EarRiff is an offline, ear-first piano trainer. Work out public-domain riffs one note at a time, then take them to a real piano."
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="EarRiff" />
+    <meta name="screen-orientation" content="landscape" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+    <title>EarRiff — Learn riffs by ear</title>
+  </head>
+  <body>
+    <noscript>
+      <div class="noscript">EarRiff needs JavaScript and Web Audio. Please enable JavaScript and reload.</div>
+    </noscript>
+
+    <div id="rotate-guard" class="rotate-guard" hidden>
+      <div class="rotate-card">
+        <div class="phone-icon" aria-hidden="true"></div>
+        <h2>Rotate to landscape</h2>
+        <p>EarRiff needs a wide keyboard to keep every key under your thumbs.</p>
+        <button id="rotate-continue" class="ghost-btn" type="button">Continue anyway</button>
+      </div>
+    </div>
+
+    <div id="app" class="app">
+      <header class="topbar">
+        <div class="brand" aria-label="EarRiff">
+          <span class="brand-mark" aria-hidden="true">♪</span>
+          <span class="brand-name">EarRiff</span>
+        </div>
+
+        <label class="riff-select-wrap">
+          <span class="sr-only">Choose a riff</span>
+          <select id="riff-select"></select>
+        </label>
+
+        <div class="top-actions">
+          <button id="staff-toggle" class="ghost-btn icon-btn" type="button" aria-label="Solved-slice staff" title="Solved-slice staff" aria-pressed="false">
+            𝄞
+          </button>
+          <button id="labels-toggle" class="ghost-btn" type="button" aria-pressed="false">
+            Labels: Off
+          </button>
+          <button id="restart-btn" class="ghost-btn icon-btn" type="button" aria-label="Restart riff" title="Restart riff">
+            ↻
+          </button>
+        </div>
+      </header>
+
+      <section class="hud" aria-label="Progress">
+        <span id="progress" class="pill progress-pill">Note 2 of 9</span>
+        <span id="phrase" class="pill phrase-pill">Phrase 1</span>
+        <span id="stars" class="stars" title="First-try hits">★ 0</span>
+        <p id="status" class="status" role="status" aria-live="polite">Listen, tap a key, then Confirm.</p>
+      </section>
+
+      <section class="controls" aria-label="Game controls">
+        <button id="prev-btn" class="ctrl square" type="button" aria-label="Previous note" title="Previous note">
+          ‹
+        </button>
+        <button id="replay-target" class="ctrl" type="button">Replay Target</button>
+        <button id="replay-so-far" class="ctrl" type="button">Replay So Far</button>
+        <button id="next-btn" class="ctrl square" type="button" aria-label="Next note" title="Next note">
+          ›
+        </button>
+        <button id="confirm-btn" class="ctrl confirm" type="button" disabled>Confirm</button>
+      </section>
+
+      <main class="stage">
+        <div id="staff-peek" class="staff-peek" aria-live="off" hidden></div>
+        <div id="keyboard" class="keyboard" aria-label="Piano keyboard"></div>
+      </main>
+
+      <footer class="footline">
+        Public-domain melodies · works offline · your progress stays on this device
+      </footer>
+    </div>
+
+    <section id="start-screen" class="screen" aria-labelledby="start-title">
+      <div class="start-panel">
+        <div class="start-head">
+          <p class="eyebrow">Ear-first piano trainer</p>
+          <h1 id="start-title">Hear it. Find it. <span>Play it.</span></h1>
+          <p class="lede">
+            Work out a riff one note at a time. Note 1 is given as your tonal anchor; you hunt the rest by ear.
+            Tap freely to audition, then press <strong>Confirm</strong> when you are ready.
+          </p>
+        </div>
+
+        <div class="start-tools" aria-label="Riff tools">
+          <button id="tool-jam" class="tool-btn" type="button">▶ Jam mode</button>
+          <button id="tool-editor" class="tool-btn" type="button">✎ Create riff</button>
+          <button id="tool-sheet" class="tool-btn" type="button">◫ Sheet</button>
+          <button id="tool-import" class="tool-btn" type="button">⇩ Import JSON</button>
+          <input id="import-file" type="file" accept=".json,application/json,text/plain" hidden />
+          <button id="tool-midi" class="tool-btn" type="button">⇩ Import MIDI</button>
+          <input id="import-midi-file" type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden />
+          <button id="tool-catalogue" class="tool-btn" type="button">☰ Catalogue</button>
+          <input id="import-catalogue-file" type="file" accept=".json,application/json,text/plain" hidden />
+          <label class="tool-select">
+            <span class="sr-only">Riff for export or sharing</span>
+            <select id="library-select" aria-label="Riff for export or sharing"></select>
+          </label>
+          <button id="tool-export" class="tool-btn slim" type="button">Export</button>
+          <button id="tool-share" class="tool-btn slim" type="button">Share</button>
+          <button id="tool-delete" class="tool-btn slim danger" type="button" hidden>Delete</button>
+          <span id="start-status" class="start-status" role="status" aria-live="polite"></span>
+        </div>
+
+        <div class="library-browse" aria-label="Browse riffs">
+          <input
+            id="library-search"
+            class="library-search"
+            type="search"
+            placeholder="Search title, composer, or tag"
+            autocomplete="off"
+            aria-label="Search riffs"
+          />
+          <label class="tool-select">
+            <span class="sr-only">Filter by collection</span>
+            <select id="library-collection" aria-label="Filter by collection"></select>
+          </label>
+          <label class="tool-select">
+            <span class="sr-only">Filter by tier</span>
+            <select id="library-tier" aria-label="Filter by tier"></select>
+          </label>
+          <label class="tool-select">
+            <span class="sr-only">Filter by category</span>
+            <select id="library-category" aria-label="Filter by category"></select>
+          </label>
+          <label class="tool-select">
+            <span class="sr-only">Sort riffs</span>
+            <select id="library-sort" aria-label="Sort riffs">
+              <option value="featured">Featured first</option>
+              <option value="popularity">Community picks</option>
+              <option value="az">A–Z</option>
+              <option value="easiest">Easiest first</option>
+              <option value="random">Random</option>
+            </select>
+          </label>
+          <button id="library-surprise" class="tool-btn slim" type="button">Surprise me</button>
+          <span id="library-count" class="library-count" role="status" aria-live="polite"></span>
+        </div>
+
+        <div id="start-cards" class="start-cards" aria-label="Starter riffs"></div>
+
+        <ol class="steps" aria-label="How it works">
+          <li><span>1</span> Listen to the target</li>
+          <li><span>2</span> Hunt it on the keys</li>
+          <li><span>3</span> Confirm and hear the phrase</li>
+        </ol>
+
+        <p class="disclaimer">
+          Public-domain melodies only. EarRiff is an educational practice tool; user-imported riffs will remain
+          local to your device. No accounts, no tracking, no network calls for your data.
+        </p>
+      </div>
+    </section>
+
+    <section id="summary" class="modal" aria-label="Riff complete" hidden>
+      <div id="summary-content" class="summary-sheet" role="dialog" aria-modal="true" aria-labelledby="summary-title"></div>
+    </section>
+
+    <section id="sheet-screen" class="tool-screen sheet-screen" aria-label="Sheet music" hidden>
+      <div class="tool-panel sheet-panel">
+        <header class="tool-head">
+          <div>
+            <p class="eyebrow">Sheet viewer</p>
+            <h2 id="sheet-title">Sheet music</h2>
+          </div>
+          <div class="tool-head-actions sheet-head-actions">
+            <label class="tool-select">
+              <span class="sr-only">Choose a riff for the sheet</span>
+              <select id="sheet-riff-select" aria-label="Choose a riff for the sheet"></select>
+            </label>
+            <button id="sheet-play" class="tool-btn" type="button">Play</button>
+            <button id="sheet-stop" class="tool-btn" type="button" disabled>Stop</button>
+            <button id="sheet-print" class="tool-btn" type="button">Print</button>
+            <button id="sheet-svg" class="tool-btn" type="button">Download SVG</button>
+            <button id="sheet-close" class="tool-btn" type="button">Close</button>
+          </div>
+        </header>
+        <div id="sheet-stage" class="sheet-stage"></div>
+        <p id="sheet-caption" class="sheet-caption"></p>
+      </div>
+    </section>
+
+    <section id="midi-screen" class="tool-screen" aria-label="MIDI track selection" hidden>
+      <div class="tool-panel midi-panel">
+        <header class="tool-head">
+          <div>
+            <p class="eyebrow">MIDI import</p>
+            <h2>Choose a track</h2>
+          </div>
+          <div class="tool-head-actions">
+            <button id="midi-close" class="tool-btn" type="button">Cancel</button>
+          </div>
+        </header>
+        <p id="midi-file" class="midi-file"></p>
+        <div class="midi-controls">
+          <label class="field grow">
+            <span>Track</span>
+            <select id="midi-track-select"></select>
+          </label>
+          <label class="midi-check">
+            <input id="midi-transpose" type="checkbox" checked />
+            <span>Transpose to a comfortable octave</span>
+          </label>
+        </div>
+        <p id="midi-track-detail" class="midi-detail"></p>
+        <p id="midi-status" class="editor-status tone-neutral" role="status" aria-live="polite"></p>
+        <div class="editor-actions">
+          <p class="fine-print">The file stays on this device. Nothing is uploaded.</p>
+          <div class="editor-action-buttons">
+            <button id="midi-import" class="tool-btn primary" type="button">Import selected track</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="catalogue-screen" class="tool-screen" aria-label="Catalogue metadata" hidden>
+      <div class="tool-panel catalogue-panel">
+        <header class="tool-head">
+          <div>
+            <p class="eyebrow">Catalogue metadata</p>
+            <h2>Catalogue</h2>
+          </div>
+          <div class="tool-head-actions">
+            <button id="catalogue-close" class="tool-btn" type="button">Close</button>
+          </div>
+        </header>
+        <p id="catalogue-summary" class="midi-file"></p>
+        <p id="catalogue-status" class="editor-status tone-neutral" role="status" aria-live="polite"></p>
+        <div class="catalogue-actions">
+          <button id="catalogue-export" class="tool-btn primary" type="button">Export catalogue</button>
+          <button id="catalogue-import" class="tool-btn" type="button">Import catalogue</button>
+          <button id="catalogue-reset" class="tool-btn danger" type="button">Reset to shipped</button>
+        </div>
+        <p class="fine-print">
+          Metadata only: tiers, categories, tags, collections, and public-domain records. Riff notes are never
+          changed. The file stays on this device.
+        </p>
+      </div>
+    </section>
+
+    <section id="editor-screen" class="tool-screen" aria-label="Riff editor" hidden>
+      <div class="tool-panel editor-panel">
+        <header class="tool-head">
+          <div>
+            <p class="eyebrow">Step editor</p>
+            <h2>Build a riff</h2>
+          </div>
+          <div class="tool-head-actions">
+            <label class="tool-select">
+              <span class="sr-only">Load a riff as a template</span>
+              <select id="editor-template" aria-label="Load a riff as a template"></select>
+            </label>
+            <button id="editor-close" class="tool-btn" type="button">Close</button>
+          </div>
+        </header>
+
+        <div class="editor-meta">
+          <label class="field grow">
+            <span>Title</span>
+            <input id="editor-title" type="text" maxlength="80" placeholder="My riff" autocomplete="off" />
+          </label>
+          <label class="field grow">
+            <span>Composer</span>
+            <input id="editor-composer" type="text" maxlength="80" placeholder="Original" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>Key</span>
+            <select id="editor-key"></select>
+          </label>
+          <label class="field">
+            <span>Time</span>
+            <select id="editor-time"></select>
+          </label>
+          <label class="field">
+            <span>Tempo</span>
+            <input id="editor-tempo" type="number" min="20" max="300" step="1" value="100" inputmode="numeric" />
+          </label>
+          <label class="field">
+            <span>Sound</span>
+            <select id="editor-instrument"></select>
+          </label>
+        </div>
+
+        <div class="editor-toolbar">
+          <div id="editor-durations" class="duration-row" aria-label="Note duration"></div>
+          <div class="mode-switch" role="group" aria-label="Editor mode">
+            <button id="editor-mode-steps" class="tool-btn slim" type="button" aria-pressed="true">Steps</button>
+            <button id="editor-mode-roll" class="tool-btn slim" type="button" aria-pressed="false">Grid</button>
+          </div>
+          <div class="editor-tools">
+            <button id="editor-new-phrase" class="tool-btn slim" type="button">New phrase</button>
+            <button id="editor-undo" class="tool-btn slim" type="button">Undo</button>
+            <button id="editor-clear" class="tool-btn slim" type="button">Clear</button>
+            <button id="editor-octave-down" class="tool-btn slim" type="button" aria-label="Shift keyboard down an octave">− Oct</button>
+            <button id="editor-octave-up" class="tool-btn slim" type="button" aria-label="Shift keyboard up an octave">+ Oct</button>
+            <span id="editor-range" class="range-label"></span>
+            <span id="editor-phrase" class="pill phrase-pill">Phrase 1</span>
+          </div>
+        </div>
+
+        <div id="roll-toolbar" class="roll-toolbar">
+          <label class="field inline-field">
+            <span>Snap</span>
+            <select id="roll-snap" aria-label="Grid snap">
+              <option value="120">16th</option>
+              <option value="240">Eighth</option>
+              <option value="480">Quarter</option>
+            </select>
+          </label>
+          <label class="field inline-field">
+            <span>Phrase</span>
+            <select id="roll-phrase" aria-label="Current phrase"></select>
+          </label>
+          <button id="roll-delete" class="tool-btn slim danger" type="button" disabled>Delete note</button>
+          <span id="roll-selection" class="range-label roll-selection"></span>
+        </div>
+
+        <div id="editor-roll" class="editor-roll" aria-label="Piano roll editor"></div>
+
+        <div id="editor-notes" class="editor-notes" aria-label="Draft notes"></div>
+        <p id="editor-status" class="editor-status tone-neutral" role="status" aria-live="polite"></p>
+
+        <div class="editor-stage">
+          <div id="editor-keyboard" class="keyboard editor-keyboard" aria-label="Editor keyboard"></div>
+        </div>
+
+        <div class="editor-actions">
+          <p class="fine-print">
+            Auto accompaniment is a tonic triad per bar. Export the JSON to edit harmony by hand.
+          </p>
+          <div class="editor-action-buttons">
+            <button id="editor-preview" class="tool-btn" type="button">Preview</button>
+            <button id="editor-stop" class="tool-btn" type="button">Stop</button>
+            <button id="editor-copy-prompt" class="tool-btn" type="button">Copy AI prompt</button>
+            <button id="editor-save" class="tool-btn primary" type="button">Save riff</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="jam-screen" class="tool-screen" aria-label="Jam mode" hidden>
+      <div class="tool-panel jam-panel">
+        <header class="tool-head">
+          <div>
+            <p class="eyebrow">Jam mode</p>
+            <h2>Play along</h2>
+          </div>
+          <div class="tool-head-actions">
+            <label class="tool-select">
+              <span class="sr-only">Choose a riff</span>
+              <select id="jam-riff-select" aria-label="Choose a riff"></select>
+            </label>
+            <button id="jam-close" class="tool-btn" type="button">Close</button>
+          </div>
+        </header>
+
+        <div class="jam-controls">
+          <button id="jam-start" class="tool-btn primary" type="button">Start</button>
+          <button id="jam-stop" class="tool-btn" type="button" disabled>Stop</button>
+          <label class="jam-tempo">
+            <span>Tempo</span>
+            <input id="jam-tempo" type="range" min="40" max="200" step="1" value="120" />
+            <span id="jam-tempo-value">120 BPM</span>
+          </label>
+          <button id="jam-metronome" class="tool-btn on" type="button" aria-pressed="true">Click: On</button>
+          <div id="jam-beat" class="jam-beat" aria-hidden="true"></div>
+          <div class="jam-chord-wrap">
+            <span>Chord</span>
+            <strong id="jam-chord">—</strong>
+          </div>
+        </div>
+
+        <p id="jam-status" class="jam-status tone-neutral" role="status" aria-live="polite"></p>
+
+        <div class="jam-stage">
+          <div id="jam-keyboard" class="keyboard jam-keyboard" aria-label="Jam keyboard"></div>
+        </div>
+        <p class="jam-hint">Tap keys to play. The left hand loops; every note is scheduled on the audio clock.</p>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
