@@ -62,7 +62,7 @@ interface ParsedMidiFile {
 
 const MAJOR_KEYS = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
 const MINOR_KEYS = ['Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#'];
-const SUPPORTED_TIMES = new Set(['4/4', '3/4', '2/4', '3/8']);
+const SUPPORTED_TIMES = new Set(['4/4', '3/4', '2/4', '3/8', '6/8', '9/8', '12/8']);
 const QUANTUM = 120; // 16th note at 480 PPQ
 
 function readVar(data: Uint8Array, offset: number): { value: number; next: number } {
@@ -363,7 +363,7 @@ export function inspectMidiFile(data: ArrayBuffer): MidiInspection {
       return {
         ok: false,
         errors: [
-          `${parsed.rawTimeSignature} meter is not supported yet. Convert the MIDI to 4/4, 3/4, 2/4, or 3/8 first.`,
+          `${parsed.rawTimeSignature} meter is not supported yet. Convert the MIDI to ${[...SUPPORTED_TIMES].join(', ')} first.`,
         ],
         tracks: [],
         tempoBpm: 100,
@@ -454,7 +454,7 @@ export function parseMidiFile(
     if (parsed.rawTimeSignature && !SUPPORTED_TIMES.has(parsed.rawTimeSignature)) {
       return {
         ok: false,
-        errors: [`${parsed.rawTimeSignature} meter is not supported yet. Convert the MIDI to 4/4, 3/4, 2/4, or 3/8 first.`],
+        errors: [`${parsed.rawTimeSignature} meter is not supported yet. Convert the MIDI to ${[...SUPPORTED_TIMES].join(', ')} first.`],
       };
     }
     const timeSignature = parsed.timeSignature;

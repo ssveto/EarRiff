@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  beatTicks,
+  beatsPerMeasure,
   diatonicNeighborSet,
   groupByPhrase,
   isBlackKey,
+  isCompoundMeter,
   measureTicks,
   midiToFreq,
   midiToSpell,
@@ -71,6 +74,29 @@ describe('time helpers', () => {
     expect(measureTicks('3/4')).toBe(1440);
     expect(measureTicks('2/4')).toBe(960);
     expect(measureTicks('3/8')).toBe(720);
+    expect(measureTicks('6/8')).toBe(1440);
+    expect(measureTicks('9/8')).toBe(2160);
+    expect(measureTicks('12/8')).toBe(2880);
+  });
+
+  it('distinguishes compound meters and their dotted-quarter beats', () => {
+    expect(isCompoundMeter('6/8')).toBe(true);
+    expect(isCompoundMeter('9/8')).toBe(true);
+    expect(isCompoundMeter('12/8')).toBe(true);
+    expect(isCompoundMeter('3/8')).toBe(false);
+    expect(isCompoundMeter('3/4')).toBe(false);
+
+    expect(beatTicks('6/8')).toBe(720);
+    expect(beatTicks('9/8')).toBe(720);
+    expect(beatTicks('12/8')).toBe(720);
+    expect(beatTicks('3/8')).toBe(720);
+    expect(beatTicks('4/4')).toBe(480);
+    expect(beatTicks('2/4')).toBe(480);
+
+    expect(beatsPerMeasure('6/8')).toBe(2);
+    expect(beatsPerMeasure('9/8')).toBe(3);
+    expect(beatsPerMeasure('12/8')).toBe(4);
+    expect(beatsPerMeasure('4/4')).toBe(4);
   });
 });
 

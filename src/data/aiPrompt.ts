@@ -35,7 +35,7 @@ export function buildAiPrompt(current?: Riff): string {
     '- Melody must be monophonic, sorted by startTicks, non-overlapping.',
     '- Each phrase must contain 4-9 notes. Phrases start at 1, are contiguous, and stay in order.',
     '- keyboardRange must cover every melody note and span 7-19 semitones.',
-    '- timeSignature must be one of "4/4", "3/4", "2/4", "3/8".',
+    '- timeSignature must be one of "4/4", "3/4", "2/4", "3/8", "6/8", "9/8", "12/8".',
     '- keySignature must be a supported key such as "C", "G", "F", "Am", "F#m", or "Bb".',
     '- instrument must be "piano_grand", "synth_lead", or "synth_pluck".',
     '- accompaniment.pattern must be "block", "arpeggio", or "bass".',

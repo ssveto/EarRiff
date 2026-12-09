@@ -91,13 +91,22 @@ describe('MIDI import', () => {
     expect([...phrases.values()].every((count) => count >= 4 && count <= 9)).toBe(true);
   });
 
-  it('rejects compound meter instead of silently forcing 4/4', () => {
+  it('accepts compound meter and keeps the 6/8 signature', () => {
     const result = parseMidiFile(
       buildMidi([60, 62, 64, 65, 67, 65, 64, 62], { numerator: 6, denominatorPower: 3 }),
       'compound.mid',
     );
+    expect(result.ok).toBe(true);
+    expect(result.riff?.timeSignature).toBe('6/8');
+  });
+
+  it('still rejects meters outside the supported list', () => {
+    const result = parseMidiFile(
+      buildMidi([60, 62, 64, 65, 67, 65, 64, 62], { numerator: 5, denominatorPower: 3 }),
+      'quintuple.mid',
+    );
     expect(result.ok).toBe(false);
-    expect(result.errors.join(' ')).toContain('6/8');
+    expect(result.errors.join(' ')).toContain('5/8');
   });
 
   it('rejects melodies wider than the 19-semitone window', () => {

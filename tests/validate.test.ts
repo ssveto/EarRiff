@@ -76,7 +76,7 @@ describe('validation failures', () => {
 
   it('rejects unsupported time signatures', () => {
     const riff = clone(furEliseOpening) as unknown as { timeSignature: string };
-    riff.timeSignature = '6/8';
+    riff.timeSignature = '5/4';
     const result = validateRiff(riff);
     expect(result.ok).toBe(false);
     expect(result.errors.join(' ')).toContain('timeSignature');

@@ -77,6 +77,40 @@ describe('score engraving helpers', () => {
     expect(beamGroups(notes, '3/8')).toEqual([{ indexes: [0, 1, 2], flags: 1 }]);
   });
 
+  it('beams compound meter in dotted-quarter beats', () => {
+    const notes = [0, 240, 480, 720, 960, 1200].map((start, index) =>
+      note(60 + index, start, 240),
+    );
+    expect(beamGroups(notes, '6/8')).toEqual([
+      { indexes: [0, 1, 2], flags: 1 },
+      { indexes: [3, 4, 5], flags: 1 },
+    ]);
+    expect(beamGroups([note(60, 0, 240), note(62, 240, 240), note(64, 720, 240)], '6/8')).toEqual([
+      { indexes: [0, 1], flags: 1 },
+    ]);
+    expect(beamGroups(notes, '9/8')).toHaveLength(2);
+  });
+
+  it('groups 16ths inside one compound beat', () => {
+    const notes = [0, 120, 240, 360, 480, 600].map((start, index) => note(60 + index, start, 120));
+    expect(beamGroups(notes, '6/8')).toEqual([{ indexes: [0, 1, 2, 3, 4, 5], flags: 2 }]);
+  });
+
+  it('engraves a full compound measure as a whole-measure rest', () => {
+    expect(decomposeRests(0, 1440, '6/8')).toEqual([
+      { startTicks: 0, durationTicks: 1440, symbol: 'whole' },
+    ]);
+    expect(decomposeRests(0, 1440, '4/4')).toEqual([
+      { startTicks: 0, durationTicks: 960, symbol: 'half' },
+      { startTicks: 960, durationTicks: 480, symbol: 'quarter' },
+    ]);
+    // A partial beat is still spelled with the simple values.
+    expect(decomposeRests(720, 720, '6/8')).toEqual([
+      { startTicks: 720, durationTicks: 480, symbol: 'quarter' },
+      { startTicks: 1200, durationTicks: 240, symbol: 'eighth' },
+    ]);
+  });
+
   it('counts measures from the final note end', () => {
     expect(measureCount([note(60, 0, 1920)], 1920)).toBe(1);
     expect(measureCount([note(60, 0, 1921)], 1920)).toBe(2);

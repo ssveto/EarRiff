@@ -1,6 +1,6 @@
 import type { Clef, MelodyNote } from '../types/riff';
 import { PPQ } from '../types/riff';
-import { measureTicks, parseKeySignature } from './theory';
+import { beatTicks, isCompoundMeter, measureTicks, parseKeySignature } from './theory';
 
 export type NoteBase = 1920 | 960 | 480 | 240 | 120;
 export type RestSymbol = 'whole' | 'half' | 'quarter' | 'eighth' | '16th';
@@ -52,11 +52,29 @@ export function noteValue(durationTicks: number): NoteValue {
   return { baseTicks: 120, dotted: false, hollow: false, flags: 2 };
 }
 
-/** Split a silent gap into readable rest symbols, largest value first. */
-export function decomposeRests(startTicks: number, durationTicks: number): RestSlice[] {
+/**
+ * Split a silent gap into readable rest symbols, largest value first. In
+ * compound meter a complete measure at a bar line becomes a whole-measure rest
+ * rather than being spelled as a half plus a quarter.
+ */
+export function decomposeRests(
+  startTicks: number,
+  durationTicks: number,
+  timeSignature?: string,
+): RestSlice[] {
   const slices: RestSlice[] = [];
   let cursor = Math.max(0, Math.round(startTicks));
   let remaining = Math.max(0, Math.round(durationTicks));
+
+  if (timeSignature && isCompoundMeter(timeSignature)) {
+    const measure = measureTicks(timeSignature);
+    while (remaining >= measure && cursor % measure === 0) {
+      slices.push({ startTicks: cursor, durationTicks: measure, symbol: 'whole' });
+      cursor += measure;
+      remaining -= measure;
+    }
+  }
+
   for (const { ticks, symbol } of REST_BASES) {
     while (remaining >= ticks) {
       slices.push({ startTicks: cursor, durationTicks: ticks, symbol });
@@ -92,11 +110,14 @@ export interface BeamGroup {
 }
 
 /**
- * Group adjacent eighth/16th notes into simple beams. Notes are grouped by beat
- * in simple meters and by whole measure in 3/8, so beams never cross a bar line.
+ * Group adjacent eighth/16th notes into beams by conducted beat, so beams never
+ * cross a beat or a bar line. Simple meters group in quarter-note beats;
+ * 6/8, 9/8, and 12/8 group in dotted-quarter beats; 3/8 is one grouped measure.
  */
 export function beamGroups(notes: readonly MelodyNote[], timeSignature: string): BeamGroup[] {
-  const measure = measureTicks(timeSignature);
+  const beat = beatTicks(timeSignature);
+  // Sixteenths subdividing a beat: four per quarter, six per dotted quarter.
+  const maxPerGroup = Math.max(3, Math.round(beat / 120));
   const groups: BeamGroup[] = [];
   let current: number[] = [];
   let currentSlot = Number.NaN;
@@ -113,8 +134,7 @@ export function beamGroups(notes: readonly MelodyNote[], timeSignature: string):
 
   notes.forEach((note, index) => {
     const value = noteValue(note.durationTicks);
-    const slot =
-      measure === 720 ? Math.floor(note.startTicks / measure) : Math.floor(note.startTicks / 480);
+    const slot = Math.floor(note.startTicks / beat);
     const contiguous = previousEnd < 0 || note.startTicks === previousEnd;
     if (value.flags === 0 || value.dotted || !contiguous || slot !== currentSlot) flush();
     if (value.flags === 0 || value.dotted) {
@@ -124,7 +144,7 @@ export function beamGroups(notes: readonly MelodyNote[], timeSignature: string):
     currentSlot = slot;
     current.push(index);
     previousEnd = note.startTicks + note.durationTicks;
-    if (current.length >= (measure === 720 ? 3 : 4)) flush();
+    if (current.length >= maxPerGroup) flush();
   });
   flush();
   return groups;

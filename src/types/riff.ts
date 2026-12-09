@@ -10,7 +10,7 @@ export const PPQ = 480;
 
 export type Clef = 'treble' | 'bass';
 
-export type TimeSignature = '4/4' | '3/4' | '2/4' | '3/8';
+export type TimeSignature = '4/4' | '3/4' | '2/4' | '3/8' | '6/8' | '9/8' | '12/8';
 
 export type InstrumentId = 'piano_grand' | 'synth_lead' | 'synth_pluck';
 

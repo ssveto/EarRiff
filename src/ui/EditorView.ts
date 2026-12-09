@@ -3,7 +3,7 @@ import type { AudioEngine } from '../audio/AudioEngine';
 import { uniqueRiffId } from '../data/library';
 import { buildAiPrompt } from '../data/aiPrompt';
 import { copyText } from '../data/transfer';
-import { measureTicks, midiToSpell, ticksToSeconds, tonicTriad } from '../music/theory';
+import { beatTicks, measureTicks, midiToSpell, ticksToSeconds, tonicTriad } from '../music/theory';
 import {
   cloneNotes,
   maxPhrase,
@@ -11,7 +11,7 @@ import {
   removeRollNote,
   setRollNotePhrase,
 } from '../music/roll';
-import { validateRiff } from '../music/validate';
+import { validateRiff, SUPPORTED_TIME_SIGNATURES } from '../music/validate';
 import type { InstrumentId, MelodyNote, Riff, TimeSignature } from '../types/riff';
 import { Keyboard } from './Keyboard';
 import { PianoRoll } from './PianoRoll';
@@ -31,6 +31,7 @@ interface DurationChoice {
 
 const DURATIONS: readonly DurationChoice[] = [
   { label: 'Whole', ticks: 1920 },
+  { label: 'Dotted ½', ticks: 1440 },
   { label: 'Half', ticks: 960 },
   { label: 'Dotted ¼', ticks: 720 },
   { label: 'Quarter', ticks: 480 },
@@ -168,7 +169,7 @@ export class EditorView {
       ...KEYS.map((key) => new Option(key, key)),
     );
     this.timeSelect.replaceChildren(
-      ...(['4/4', '3/4', '2/4', '3/8'] as const).map((time) => new Option(time, time)),
+      ...SUPPORTED_TIME_SIGNATURES.map((time) => new Option(time, time)),
     );
     this.instrumentSelect.replaceChildren(
       new Option('Warm piano', 'piano_grand'),
@@ -481,7 +482,8 @@ export class EditorView {
     if (problems.length > 0) {
       this.setStatus(problems.join(' '), 'warn');
     } else {
-      this.setStatus(`${this.notes.length} notes. Next note starts at beat ${(this.cursorTicks / 480 + 1).toFixed(0)}.`, 'neutral');
+      const beat = beatTicks(this.timeSelect.value);
+      this.setStatus(`${this.notes.length} notes. Next note starts at beat ${(this.cursorTicks / beat + 1).toFixed(0)}.`, 'neutral');
     }
   }
 

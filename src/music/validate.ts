@@ -9,7 +9,15 @@ import type {
 } from '../types/riff';
 import { parseKeySignature } from './theory';
 
-export const SUPPORTED_TIME_SIGNATURES: readonly TimeSignature[] = ['4/4', '3/4', '2/4', '3/8'];
+export const SUPPORTED_TIME_SIGNATURES: readonly TimeSignature[] = [
+  '4/4',
+  '3/4',
+  '2/4',
+  '3/8',
+  '6/8',
+  '9/8',
+  '12/8',
+];
 export const SUPPORTED_INSTRUMENTS: readonly InstrumentId[] = [
   'piano_grand',
   'synth_lead',

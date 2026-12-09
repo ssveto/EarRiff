@@ -1,4 +1,4 @@
-import { isBlackKey, measureTicks, midiToSpell } from '../music/theory';
+import { beatTicks, isBlackKey, measureTicks, midiToSpell } from '../music/theory';
 import {
   insertRollNote,
   moveRollNote,
@@ -153,7 +153,7 @@ export class PianoRoll {
     this.grid.style.height = `${height}px`;
     this.grid.style.backgroundSize = [
       `${measure * PX_PER_TICK}px 100%`,
-      `${480 * PX_PER_TICK}px 100%`,
+      `${beatTicks(this.state.timeSignature) * PX_PER_TICK}px 100%`,
       `${120 * PX_PER_TICK}px 100%`,
       `100% ${ROW_HEIGHT}px`,
     ].join(', ');
@@ -173,16 +173,17 @@ export class PianoRoll {
   private renderRuler(measure: number): void {
     this.ruler.replaceChildren();
     const barCount = Math.ceil(this.totalTicks / measure);
+    const beat = beatTicks(this.state.timeSignature);
     for (let bar = 0; bar < barCount; bar += 1) {
       const barX = bar * measure * PX_PER_TICK;
       const label = element('span', 'roll-bar-label');
       label.style.left = `${barX + 4}px`;
       label.textContent = String(bar + 1);
       this.ruler.append(label);
-      const beats = Math.round(measure / 480);
-      for (let beat = 1; beat < beats; beat += 1) {
+      const beats = Math.round(measure / beat);
+      for (let index = 1; index < beats; index += 1) {
         const beatMark = element('i', 'roll-beat-mark');
-        beatMark.style.left = `${barX + beat * 480 * PX_PER_TICK}px`;
+        beatMark.style.left = `${barX + index * beat * PX_PER_TICK}px`;
         this.ruler.append(beatMark);
       }
     }

@@ -53,7 +53,7 @@ describe('import parsing', () => {
   });
 
   it('rejects valid JSON with invalid music data', () => {
-    const broken = { ...odeToJoyOpening, timeSignature: '6/8' };
+    const broken = { ...odeToJoyOpening, timeSignature: '5/4' };
     const result = parseRiffText(JSON.stringify(broken));
     expect(result.ok).toBe(false);
     expect(result.errors.join(' ')).toContain('timeSignature');

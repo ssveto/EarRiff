@@ -193,6 +193,32 @@ export function measureTicks(timeSignature: TimeSignature | string): number {
   return numerator * ((PPQ * 4) / denominator);
 }
 
+/**
+ * True compound meter: the beat divides into three and there is more than one
+ * beat per bar (6/8, 9/8, 12/8). 3/8 is simple triple but is still grouped in
+ * dotted-quarter beats by `beatTicks`.
+ */
+export function isCompoundMeter(timeSignature: TimeSignature | string): boolean {
+  const { numerator, denominator } = parseTimeSignature(timeSignature);
+  return denominator >= 8 && numerator > 3 && numerator % 3 === 0;
+}
+
+/**
+ * One conducted beat in ticks. Compound meters (and 3/8) group eighths into
+ * dotted-quarter beats; everything else uses the note value in the denominator.
+ */
+export function beatTicks(timeSignature: TimeSignature | string): number {
+  const { numerator, denominator } = parseTimeSignature(timeSignature);
+  const unit = (PPQ * 4) / denominator;
+  if (denominator >= 8 && numerator % 3 === 0) return unit * 3;
+  return unit;
+}
+
+/** Conducted beats per measure. */
+export function beatsPerMeasure(timeSignature: TimeSignature | string): number {
+  return measureTicks(timeSignature) / beatTicks(timeSignature);
+}
+
 export function scalePitchClasses(keySignature: string): number[] {
   const parsed = parseKeySignature(keySignature);
   if (!parsed) return [];

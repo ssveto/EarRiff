@@ -424,7 +424,7 @@ export class SheetView {
     if (cursor < totalTicks) gaps.push({ start: cursor, duration: totalTicks - cursor });
 
     for (const gap of gaps) {
-      for (const rest of decomposeRests(gap.start, gap.duration)) {
+      for (const rest of decomposeRests(gap.start, gap.duration, riff.timeSignature)) {
         if (rest.startTicks < systemStart || rest.startTicks >= systemEnd) continue;
         const x = musicLeft + (rest.startTicks - systemStart) * pxPerTick;
         const y =
