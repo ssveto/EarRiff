@@ -12,6 +12,8 @@ export interface PracticeDay {
   notes: number;
   /** Of `notes`, how many were solved on the first guess. */
   firstTry: number;
+  /** Interval-quiz answers that day. */
+  quiz: number;
 }
 
 export interface IntervalStat {
@@ -102,6 +104,7 @@ export function sanitizeHistory(raw: unknown): PracticeHistory {
         runs: count(value.runs),
         notes: count(value.notes),
         firstTry: count(value.firstTry),
+        quiz: count(value.quiz),
       };
     }
   }
@@ -145,7 +148,7 @@ export function recordRun(history: PracticeHistory, input: RecordRunInput): Prac
   if (!input.completed) return history;
 
   const day = dayKey(input.completedAt);
-  const previousDay = history.days[day] ?? { runs: 0, notes: 0, firstTry: 0 };
+  const previousDay = history.days[day] ?? { runs: 0, notes: 0, firstTry: 0, quiz: 0 };
   const intervals = { ...history.intervals };
 
   let notes = 0;
@@ -177,6 +180,7 @@ export function recordRun(history: PracticeHistory, input: RecordRunInput): Prac
         runs: previousDay.runs + 1,
         notes: previousDay.notes + notes,
         firstTry: previousDay.firstTry + firstTry,
+        quiz: previousDay.quiz,
       },
     },
     intervals,
@@ -185,8 +189,7 @@ export function recordRun(history: PracticeHistory, input: RecordRunInput): Prac
 }
 
 /** Consecutive days practised, allowing today to be still unplayed. */
-export function practiceStreak(history: PracticeHistory, now = new Date()): number {
-  const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+export function practiceStreak(history: PracticeHistory, now = new Date()): number {  const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   if (!history.days[dayKey(cursor)]) cursor.setDate(cursor.getDate() - 1);
 
   let streak = 0;
@@ -197,17 +200,57 @@ export function practiceStreak(history: PracticeHistory, now = new Date()): numb
   return streak;
 }
 
-/** Human-readable interval name, including the direction. */
-export function intervalLabel(semitones: number): string {
-  const direction = semitones < 0 ? 'down' : 'up';
+/**
+ * Fold one interval-quiz answer into the same per-interval stats used by the
+ * riff drills. Notes/runs stay untouched so riff accuracy is not diluted.
+ */
+export function recordQuizAnswer(
+  history: PracticeHistory,
+  semitones: number,
+  correct: boolean,
+  at = new Date(),
+): PracticeHistory {
+  const distance = Math.round(semitones);
+  if (distance === 0) return history;
+
+  const day = dayKey(at);
+  const previousDay = history.days[day] ?? { runs: 0, notes: 0, firstTry: 0, quiz: 0 };
+  const key = String(distance);
+  const previous = history.intervals[key] ?? { attempts: 0, firstTry: 0 };
+
+  return {
+    ...history,
+    days: {
+      ...history.days,
+      [day]: { ...previousDay, quiz: previousDay.quiz + 1 },
+    },
+    intervals: {
+      ...history.intervals,
+      [key]: {
+        attempts: previous.attempts + 1,
+        firstTry: previous.firstTry + (correct ? 1 : 0),
+      },
+    },
+    lastPracticedAt: at.toISOString(),
+  };
+}
+
+/** Interval name without direction, e.g. "M3" or "M2+1 oct". */
+export function intervalName(semitones: number): string {
   const size = Math.abs(semitones);
   if (size === 0) return 'unison';
 
   const octaves = Math.floor(size / 12);
   const simple = size % 12;
-  if (simple === 0) return `${direction} P${8 * octaves}`;
+  if (simple === 0) return `P${8 * octaves}`;
   const base = INTERVAL_NAMES[simple];
-  return octaves === 0 ? `${direction} ${base}` : `${direction} ${base}+${octaves} oct`;
+  return octaves === 0 ? base : `${base}+${octaves} oct`;
+}
+
+/** Human-readable interval name, including the direction. */
+export function intervalLabel(semitones: number): string {
+  if (semitones === 0) return 'unison';
+  return `${semitones < 0 ? 'down' : 'up'} ${intervalName(semitones)}`;
 }
 
 export function intervalAccuracy(stat: IntervalStat): number {

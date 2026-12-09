@@ -5,7 +5,9 @@ import {
   drillInterval,
   emptyHistory,
   intervalLabel,
+  intervalName,
   practiceStreak,
+  recordQuizAnswer,
   recordRun,
   sanitizeHistory,
   starterIntervals,
@@ -45,7 +47,7 @@ describe('practice history', () => {
     expect(history.runs).toBe(1);
     expect(history.notes).toBe(3);
     expect(history.firstTry).toBe(2);
-    expect(history.days['2026-12-09']).toEqual({ runs: 1, notes: 3, firstTry: 2 });
+    expect(history.days['2026-12-09']).toEqual({ runs: 1, notes: 3, firstTry: 2, quiz: 0 });
     expect(history.intervals['2']).toEqual({ attempts: 2, firstTry: 1 });
     expect(history.intervals['3']).toEqual({ attempts: 1, firstTry: 1 });
     expect(new Date(history.lastPracticedAt ?? 0).getTime()).toBe(new Date(2026, 11, 9).getTime());
@@ -95,6 +97,31 @@ describe('practice history', () => {
     expect(intervalLabel(-3)).toBe('down m3');
     expect(intervalLabel(12)).toBe('up P8');
     expect(intervalLabel(14)).toBe('up M2+1 oct');
+    expect(intervalName(7)).toBe('P5');
+    expect(intervalName(-12)).toBe('P8');
+    expect(intervalName(0)).toBe('unison');
+  });
+
+  it('records quiz answers without touching riff totals', () => {
+    let history = run(emptyHistory(), [60, 62, 64], [true, true], new Date(2026, 11, 9));
+    const before = { runs: history.runs, notes: history.notes, firstTry: history.firstTry };
+
+    history = recordQuizAnswer(history, -5, true, new Date(2026, 11, 9));
+    history = recordQuizAnswer(history, -5, false, new Date(2026, 11, 9));
+
+    expect({ runs: history.runs, notes: history.notes, firstTry: history.firstTry }).toEqual(before);
+    expect(history.intervals['-5']).toEqual({ attempts: 2, firstTry: 1 });
+    expect(history.days['2026-12-09']).toMatchObject({ runs: 1, quiz: 2 });
+    expect(practiceStreak(history, new Date(2026, 11, 10))).toBe(1);
+  });
+
+  it('counts a quiz-only day toward the streak and preserves counts on a later run', () => {
+    let history = recordQuizAnswer(emptyHistory(), 7, true, new Date(2026, 11, 8));
+    expect(history.days['2026-12-08']).toEqual({ runs: 0, notes: 0, firstTry: 0, quiz: 1 });
+    expect(practiceStreak(history, new Date(2026, 11, 8))).toBe(1);
+
+    history = run(history, [60, 67], [true], new Date(2026, 11, 8));
+    expect(history.days['2026-12-08']).toEqual({ runs: 1, notes: 1, firstTry: 1, quiz: 1 });
   });
 
   it('sanitises junk out of stored history', () => {
@@ -118,6 +145,7 @@ describe('practice history', () => {
     expect(history.notes).toBe(0);
     expect(history.firstTry).toBe(0);
     expect(Object.keys(history.days)).toEqual(['2026-12-09']);
+    expect(history.days['2026-12-09']).toEqual({ runs: 2, notes: 6, firstTry: 3, quiz: 0 });
     expect(history.intervals['5']).toEqual({ attempts: 3, firstTry: 3 });
     expect(history.intervals['0']).toBeUndefined();
     expect(history.lastPracticedAt).toBeNull();

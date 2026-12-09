@@ -1776,6 +1776,157 @@ select:focus-visible {
   font-size: 9.5px;
 }
 
+/* ---------- Interval training ---------- */
+
+.interval-panel {
+  width: min(100%, 880px);
+}
+
+.interval-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.interval-set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.interval-chip {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.interval-chip:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.interval-chip[aria-pressed="true"] {
+  border-color: rgba(245, 176, 76, 0.55);
+  background: rgba(245, 176, 76, 0.16);
+  color: var(--text);
+}
+
+.interval-status {
+  margin: 0;
+  min-height: 18px;
+  color: var(--muted-strong);
+  font-size: clamp(12px, 1.9vh, 15px);
+  font-weight: 650;
+}
+
+.interval-status.tone-success {
+  color: var(--green);
+}
+
+.interval-status.tone-error {
+  color: var(--red);
+}
+
+.interval-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.interval-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.interval-answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 8px;
+}
+
+.interval-answer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: clamp(48px, 11vh, 78px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)),
+    rgba(36, 29, 23, 0.7);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.14s ease;
+}
+
+.interval-answer:hover:not(:disabled) {
+  border-color: rgba(245, 176, 76, 0.55);
+  transform: translateY(-1px);
+}
+
+.interval-answer:disabled {
+  cursor: default;
+  opacity: 0.62;
+}
+
+.interval-answer.is-correct {
+  border-color: var(--green);
+  background: rgba(114, 224, 168, 0.18);
+  opacity: 1;
+}
+
+.interval-answer.is-wrong {
+  border-color: var(--red);
+  background: rgba(255, 128, 116, 0.16);
+  opacity: 1;
+}
+
+.interval-answer-label {
+  font-size: clamp(14px, 2.6vh, 19px);
+  font-weight: 850;
+  letter-spacing: -0.01em;
+}
+
+.interval-answer-key {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.interval-answer.is-correct .interval-answer-key,
+.interval-answer.is-wrong .interval-answer-key {
+  color: inherit;
+  opacity: 0.7;
+}
+
+@media (max-height: 520px) {
+  .interval-panel {
+    gap: 6px;
+  }
+
+  .interval-stage {
+    gap: 6px;
+  }
+
+  .interval-answer {
+    min-height: 46px;
+  }
+
+  .interval-answer-label {
+    font-size: 14px;
+  }
+}
+
 /* ---------- Library browser ---------- */
 
 .library-browse {

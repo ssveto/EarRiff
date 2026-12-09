@@ -36,6 +36,7 @@ import {
   emptyHistory,
   intervalLabel,
   practiceStreak,
+  recordQuizAnswer,
   recordRun,
   sanitizeHistory,
   starterIntervals,
@@ -59,6 +60,7 @@ import {
 } from '../storage/store';
 import type { Riff } from '../types/riff';
 import { EditorView } from './EditorView';
+import { IntervalView } from './IntervalView';
 import { JamView } from './JamView';
 import { Keyboard } from './Keyboard';
 import { SheetView } from './SheetView';
@@ -88,6 +90,7 @@ interface AppElements {
   startStatus: HTMLElement;
   progressPanel: HTMLElement;
   toolJam: HTMLButtonElement;
+  toolIntervals: HTMLButtonElement;
   toolEditor: HTMLButtonElement;
   toolSheet: HTMLButtonElement;
   toolImport: HTMLButtonElement;
@@ -162,6 +165,7 @@ export class App {
   private readonly staff: StaffPeek;
   private readonly editor: EditorView;
   private readonly jam: JamView;
+  private readonly intervalTrainer: IntervalView;
   private readonly sheet: SheetView;
 
   private session: EarTrainer | null = null;
@@ -211,6 +215,7 @@ export class App {
       startStatus: byId<HTMLElement>('start-status'),
       progressPanel: byId<HTMLElement>('progress-panel'),
       toolJam: byId<HTMLButtonElement>('tool-jam'),
+      toolIntervals: byId<HTMLButtonElement>('tool-intervals'),
       toolEditor: byId<HTMLButtonElement>('tool-editor'),
       toolSheet: byId<HTMLButtonElement>('tool-sheet'),
       toolImport: byId<HTMLButtonElement>('tool-import'),
@@ -270,6 +275,18 @@ export class App {
       getRiffs: () => this.riffs,
       onClose: () => {
         this.jam.hide();
+        this.showStartScreen();
+      },
+    });
+    this.intervalTrainer = new IntervalView({
+      audio: this.audio,
+      onAnswer: (semitones, correct) => {
+        this.history = recordQuizAnswer(this.history, semitones, correct);
+        void saveHistoryValue(this.history);
+        this.renderProgressPanel();
+      },
+      onClose: () => {
+        this.intervalTrainer.hide();
         this.showStartScreen();
       },
     });
@@ -387,6 +404,11 @@ export class App {
     this.el.toolJam.addEventListener('click', () => {
       this.audio.stopAll();
       this.jam.show(this.settings.lastRiffId ?? this.riffs[0]?.id);
+    });
+
+    this.el.toolIntervals.addEventListener('click', () => {
+      this.audio.stopAll();
+      this.intervalTrainer.show();
     });
 
     this.el.toolEditor.addEventListener('click', () => {
@@ -592,6 +614,7 @@ export class App {
       this.summaryPlayback?.stop();
       this.summaryPlayback = null;
       this.sheet.hide();
+      this.intervalTrainer.hide();
       this.session?.dispose();
       this.session = null;
       this.current = null;
@@ -814,6 +837,17 @@ export class App {
     const history = this.history;
     const streak = practiceStreak(history);
     const accuracy = history.notes > 0 ? Math.round((history.firstTry / history.notes) * 100) : 0;
+    const intervalTotals = Object.values(history.intervals).reduce(
+      (totals, stat) => ({
+        attempts: totals.attempts + stat.attempts,
+        firstTry: totals.firstTry + stat.firstTry,
+      }),
+      { attempts: 0, firstTry: 0 },
+    );
+    const intervalAccuracy =
+      intervalTotals.attempts > 0
+        ? Math.round((intervalTotals.firstTry / intervalTotals.attempts) * 100)
+        : 0;
     const weak = weakIntervals(history);
     const drills = weak.length > 0
       ? weak
@@ -841,6 +875,10 @@ export class App {
       <div class="progress-stat">
         <span class="progress-value">${accuracy}%</span>
         <span class="progress-label">first try</span>
+      </div>
+      <div class="progress-stat">
+        <span class="progress-value">${intervalAccuracy}%</span>
+        <span class="progress-label">intervals</span>
       </div>
     `;
 
@@ -1054,6 +1092,7 @@ export class App {
     this.editor.hide();
     this.jam.hide();
     this.sheet.hide();
+    this.intervalTrainer.hide();
     this.el.midiScreen.hidden = true;
     this.pendingMidi = null;
     this.el.catalogueScreen.hidden = true;
