@@ -10,6 +10,8 @@ import {
   tierLabel,
 } from '../src/data/pool';
 import { RIFFS } from '../src/data/riffs';
+import { isCompoundMeter } from '../src/music/theory';
+import { validateRiff } from '../src/music/validate';
 
 describe('curated pool metadata', () => {
   it('has exactly one entry for every shipped riff', () => {
@@ -71,6 +73,16 @@ describe('curated pool metadata', () => {
   it('places every shipped riff in at least one collection', () => {
     for (const riff of RIFFS) {
       expect(collectionsForRiff(riff.id).length, riff.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('validates every shipped riff and flags compound meter honestly', () => {
+    for (const riff of RIFFS) {
+      const result = validateRiff(riff);
+      expect(result.errors, riff.id).toEqual([]);
+      expect(result.ok, riff.id).toBe(true);
+      const entry = getPoolEntry(riff.id);
+      expect(entry?.requiresCompoundMeter, riff.id).toBe(isCompoundMeter(riff.timeSignature));
     }
   });
 });
