@@ -18,7 +18,7 @@ Open the printed `Local` URL, or the `Network` URL on a phone connected to the s
 ```bash
 npm run build       # typecheck + production build
 npm run preview     # serve the built PWA
-npm test            # 98 unit tests
+npm test            # 108 unit tests
 npm run typecheck
 ```
 
@@ -64,6 +64,7 @@ Requires Node 20.19+ (Node 22+ recommended). The app has no runtime dependencies
 - **Full-sheet viewer:** derived enharmonics, key/time signatures, rests, ties, beamed note groups, note values, ledger lines, system wrapping, playback highlight, print stylesheet, and standalone SVG download.
 - **Compound meter:** 6/8, 9/8, and 12/8 are first-class in validation, measure length, REST handling, beaming (dotted-quarter beats), the editor, the piano roll, and MIDI import.
 - **Practice history and interval drills:** a local streak, run/note/first-try totals, and three buttons that build a short riff around your weakest intervals. All of it stays in IndexedDB; nothing is uploaded.
+- **Name-that-interval quiz:** hear a root and a second note, name the distance. Ascending or descending, a selectable 1–12 interval set, 1–9 keyboard shortcuts, and per-interval results that feed the same weak-interval stats.
 - **Local library:** JSON export/import, MIDI import, duplicate detection, delete, IndexedDB with a localStorage fallback.
 - **Catalogue metadata transfer:** export or import the separate tier/category/tag/collection/public-domain layer as JSON. Imported metadata is a local overlay; it never changes riff notes and can be reset to the shipped catalogue.
 - **URL sharing:** compressed canonical JSON in `#riff=`, schema-validated and never fetched or evaluated.
@@ -90,6 +91,7 @@ src/
   game/EarTrainer.ts       Pure-ish ear-training state machine (no DOM)
   game/JamSession.ts       Audio-clock jam loop and count-in
   game/progress.ts         Local practice history, streaks, weak intervals, drill riffs
+  game/intervalQuiz.ts     Interval-question generation and answer checking
   music/roll.ts            Pure piano-roll insert/move/resize/remove helpers
   music/score.ts           Note values, rests, ties, key-signature engraving helpers
   music/theory.ts          MIDI/frequency, spelling, staff steps, ticks, measures, hints
@@ -98,6 +100,7 @@ src/
   types/riff.ts            Canonical data types
   ui/App.ts                App controller, start screen, browser, HUD, summary, library actions
   ui/EditorView.ts         Step-input and piano-roll editor controller
+  ui/IntervalView.ts       Name-that-interval training screen
   ui/JamView.ts            Jam-mode screen
   ui/Keyboard.ts           Dynamic DOM keyboard and key visual states
   ui/PianoRoll.ts          Touch piano-roll grid and drag interaction
