@@ -646,6 +646,124 @@ select:focus-visible {
   gap: 10px;
 }
 
+.progress-panel {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.9fr) auto minmax(220px, 1.2fr);
+  gap: 14px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background:
+    linear-gradient(150deg, rgba(245, 176, 76, 0.07), rgba(255, 255, 255, 0.015)),
+    rgba(33, 26, 21, 0.66);
+  padding: 11px 15px;
+}
+
+.progress-head h2 {
+  margin: 0;
+  color: var(--amber);
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.progress-head p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.progress-stats {
+  display: flex;
+  gap: 18px;
+}
+
+.progress-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 48px;
+}
+
+.progress-value {
+  font-size: clamp(16px, 2.4vh, 21px);
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.progress-label {
+  color: var(--muted);
+  font-size: 9.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.progress-drills {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.progress-drills-label {
+  color: var(--muted-strong);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.drill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.drill-btn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  padding: 5px 9px;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.drill-btn:hover {
+  border-color: rgba(245, 176, 76, 0.5);
+  background: rgba(245, 176, 76, 0.1);
+}
+
+.drill-interval {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+
+.drill-detail {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+@media (max-width: 980px) {
+  .progress-panel {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+
+  .progress-stats {
+    justify-content: space-between;
+    gap: 8px;
+  }
+}
+
 .riff-card {
   position: relative;
   display: flex;

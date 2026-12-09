@@ -30,6 +30,8 @@ export interface TrainerSnapshot {
   firstTryHits: number;
   hintsUsed: number;
   totalMisses: number;
+  /** One entry per solved target (excludes the anchor), in melody order. */
+  firstTryByNote: boolean[];
   completed: boolean;
   busy: boolean;
   feedback: Feedback;
@@ -80,6 +82,7 @@ export class EarTrainer {
   private hintLevel: 0 | 1 | 2 = 0;
   private direction: Direction | null = null;
   private firstTryHits = 0;
+  private firstTryByNote: boolean[] = [];
   private hintsUsed = 0;
   private totalMisses = 0;
   private completed = false;
@@ -116,6 +119,7 @@ export class EarTrainer {
       hintLevel: this.hintLevel,
       direction: this.direction,
       firstTryHits: this.firstTryHits,
+      firstTryByNote: [...this.firstTryByNote],
       hintsUsed: this.hintsUsed,
       totalMisses: this.totalMisses,
       completed: this.completed,
@@ -141,6 +145,7 @@ export class EarTrainer {
     this.hintLevel = 0;
     this.direction = null;
     this.firstTryHits = 0;
+    this.firstTryByNote = [];
     this.hintsUsed = 0;
     this.totalMisses = 0;
     this.completed = this.riff.melody.length < 2;
@@ -317,7 +322,12 @@ export class EarTrainer {
 
     const run = this.runId;
     const seq = (this.seqId += 1);
-    if (this.missCount === 0) this.firstTryHits += 1;
+    if (this.missCount === 0) {
+      this.firstTryHits += 1;
+      this.firstTryByNote.push(true);
+    } else {
+      this.firstTryByNote.push(false);
+    }
 
     this.busy = true;
     this.direction = null;

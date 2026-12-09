@@ -164,6 +164,17 @@ export async function saveStats(stats: StatsMap): Promise<void> {
   await setValue(STATS_KEY, stats);
 }
 
+const HISTORY_KEY = 'earriff.history.v1';
+
+/** Practice history is sanitised by `sanitizeHistory` in game/progress. */
+export async function loadHistoryValue(): Promise<unknown> {
+  return getValue<unknown>(HISTORY_KEY);
+}
+
+export async function saveHistoryValue(value: unknown): Promise<void> {
+  await setValue(HISTORY_KEY, value);
+}
+
 /**
  * User riffs live in the same local KV store as settings. They are validated by
  * the caller before being saved; this layer only guards the array shape.

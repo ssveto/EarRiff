@@ -30,12 +30,26 @@ import {
   readSharePayloadFromHash,
 } from '../data/transfer';
 import { EarTrainer, type TrainerSnapshot } from '../game/EarTrainer';
+import {
+  buildIntervalDrill,
+  drillInterval,
+  emptyHistory,
+  intervalLabel,
+  practiceStreak,
+  recordRun,
+  sanitizeHistory,
+  starterIntervals,
+  weakIntervals,
+  type PracticeHistory,
+} from '../game/progress';
 import { diatonicNeighborSet, groupByPhrase, midiToSpell } from '../music/theory';
 import { validateRiff } from '../music/validate';
 import {
+  loadHistoryValue,
   loadSettings,
   loadStats,
   loadUserRiffs,
+  saveHistoryValue,
   saveSettings,
   saveStats,
   saveUserRiffs,
@@ -72,6 +86,7 @@ interface AppElements {
   startScreen: HTMLElement;
   startCards: HTMLElement;
   startStatus: HTMLElement;
+  progressPanel: HTMLElement;
   toolJam: HTMLButtonElement;
   toolEditor: HTMLButtonElement;
   toolSheet: HTMLButtonElement;
@@ -154,6 +169,8 @@ export class App {
 
   private settings: Settings = { labels: false, lastRiffId: null };
   private stats: StatsMap = {};
+  private history: PracticeHistory = emptyHistory();
+  private sessionKind: 'riff' | 'drill' = 'riff';
   private userRiffs: Riff[] = [];
   private riffs: Riff[] = [...RIFFS];
   private labels = false;
@@ -192,6 +209,7 @@ export class App {
       startScreen: byId<HTMLElement>('start-screen'),
       startCards: byId<HTMLElement>('start-cards'),
       startStatus: byId<HTMLElement>('start-status'),
+      progressPanel: byId<HTMLElement>('progress-panel'),
       toolJam: byId<HTMLButtonElement>('tool-jam'),
       toolEditor: byId<HTMLButtonElement>('tool-editor'),
       toolSheet: byId<HTMLButtonElement>('tool-sheet'),
@@ -292,13 +310,15 @@ export class App {
   }
 
   private async hydrateStorage(): Promise<void> {
-    const [settings, stats, stored] = await Promise.all([
+    const [settings, stats, stored, history] = await Promise.all([
       loadSettings(),
       loadStats(),
       loadUserRiffs<unknown>(),
+      loadHistoryValue(),
     ]);
     this.settings = settings;
     this.stats = stats;
+    this.history = sanitizeHistory(history);
 
     const validUsers: Riff[] = [];
     for (const entry of stored) {
@@ -312,6 +332,7 @@ export class App {
     this.keyboard.setLabels(this.labels);
     this.updateLabelsButton();
     this.refreshLibrary();
+    this.renderProgressPanel();
 
     this.el.riffSelect.value =
       settings.lastRiffId && findRiff(this.riffs, settings.lastRiffId)
@@ -325,6 +346,12 @@ export class App {
       const card = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-riff]');
       const id = card?.dataset.riff;
       if (id) void this.startRiff(id);
+    });
+
+    this.el.progressPanel.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-drill]');
+      const interval = Number(button?.dataset.drill);
+      if (Number.isInteger(interval) && interval !== 0) void this.startDrill(interval);
     });
 
     this.el.riffSelect.addEventListener('change', () => {
@@ -539,10 +566,19 @@ export class App {
   }
 
   private async startRiff(id: string): Promise<void> {
-    if (this.starting) return;
-
     const riff = findRiff(this.riffs, id);
     if (!riff) return;
+    await this.startRiffSession(riff, 'riff');
+  }
+
+  private async startDrill(semitones: number): Promise<void> {
+    const riff = buildIntervalDrill(semitones);
+    if (!riff) return;
+    await this.startRiffSession(riff, 'drill');
+  }
+
+  private async startRiffSession(riff: Riff, kind: 'riff' | 'drill'): Promise<void> {
+    if (this.starting) return;
 
     const validation = validateRiff(riff);
     if (!validation.ok) {
@@ -559,6 +595,7 @@ export class App {
       this.session?.dispose();
       this.session = null;
       this.current = null;
+      this.sessionKind = kind;
       this.completionHandled = false;
       this.playbackMidi = null;
 
@@ -572,11 +609,13 @@ export class App {
       this.audio.setDefaultInstrument(riff.instrument);
       this.staff.render(riff, 1, riff.melody.length);
 
-      this.settings = { ...this.settings, lastRiffId: riff.id };
-      void saveSettings(this.settings);
-      this.el.riffSelect.value = riff.id;
-      this.el.librarySelect.value = riff.id;
-      this.updateLibraryButtons();
+      if (kind === 'riff') {
+        this.settings = { ...this.settings, lastRiffId: riff.id };
+        void saveSettings(this.settings);
+        this.el.riffSelect.value = riff.id;
+        this.el.librarySelect.value = riff.id;
+        this.updateLibraryButtons();
+      }
 
       this.el.startScreen.hidden = true;
       this.el.summary.hidden = true;
@@ -747,6 +786,17 @@ export class App {
   }
 
   private recordCompletion(snapshot: TrainerSnapshot): void {
+    this.history = recordRun(this.history, {
+      completedAt: new Date(),
+      firstTryByNote: snapshot.firstTryByNote,
+      melody: snapshot.riff.melody,
+      completed: snapshot.completed,
+    });
+    void saveHistoryValue(this.history);
+    this.renderProgressPanel();
+
+    if (this.sessionKind === 'drill') return;
+
     const targetCount = Math.max(0, snapshot.totalNotes - 1);
     const previous = this.stats[snapshot.riff.id];
     const next: RiffStats = {
@@ -758,6 +808,69 @@ export class App {
     this.stats = { ...this.stats, [snapshot.riff.id]: next };
     void saveStats(this.stats);
     this.renderStartCards();
+  }
+
+  private renderProgressPanel(): void {
+    const history = this.history;
+    const streak = practiceStreak(history);
+    const accuracy = history.notes > 0 ? Math.round((history.firstTry / history.notes) * 100) : 0;
+    const weak = weakIntervals(history);
+    const drills = weak.length > 0
+      ? weak
+      : starterIntervals().map((semitones) => ({
+          semitones,
+          label: intervalLabel(semitones),
+          attempts: 0,
+          firstTry: 0,
+          accuracy: 0,
+        }));
+
+    const stats = `
+      <div class="progress-stat">
+        <span class="progress-value">${streak}</span>
+        <span class="progress-label">day streak</span>
+      </div>
+      <div class="progress-stat">
+        <span class="progress-value">${history.runs}</span>
+        <span class="progress-label">riffs finished</span>
+      </div>
+      <div class="progress-stat">
+        <span class="progress-value">${history.notes}</span>
+        <span class="progress-label">notes solved</span>
+      </div>
+      <div class="progress-stat">
+        <span class="progress-value">${accuracy}%</span>
+        <span class="progress-label">first try</span>
+      </div>
+    `;
+
+    const buttons = drills
+      .map((drill) => {
+        const detail = drill.attempts > 0 ? `${drill.accuracy}% · ${drill.attempts} tries` : 'starter';
+        return `
+          <button class="drill-btn" type="button" data-drill="${drill.semitones}" title="Practise ${escapeHtml(drill.label)} intervals">
+            <span class="drill-interval">${escapeHtml(drill.label)}</span>
+            <span class="drill-detail">${escapeHtml(detail)}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    const hint = weak.length > 0
+      ? 'Your weakest intervals. Two notes alternate so you hear the distance, not the tune.'
+      : 'Play two riffs and drills unlock from the intervals you miss most.';
+
+    this.el.progressPanel.innerHTML = `
+      <div class="progress-head">
+        <h2>Practice</h2>
+        <p>${escapeHtml(hint)}</p>
+      </div>
+      <div class="progress-stats">${stats}</div>
+      <div class="progress-drills">
+        <span class="progress-drills-label">${weak.length > 0 ? 'Weak intervals' : 'Start with'}</span>
+        <div class="drill-row">${buttons}</div>
+      </div>
+    `;
   }
 
   private showSummary(snapshot: TrainerSnapshot): void {
@@ -799,14 +912,26 @@ export class App {
       .join('');
 
     const cleanRun = snapshot.firstTryHits === targetCount && snapshot.hintsUsed === 0;
-    const bestText = best
-      ? `Best first-try: ${Math.min(best.bestFirstTry, best.bestTargets)}/${best.bestTargets} · ${best.completions} completion${best.completions === 1 ? '' : 's'}`
-      : 'First completion saved locally.';
+    const isDrill = this.sessionKind === 'drill';
+    const bestText = isDrill
+      ? 'This run was added to your interval stats.'
+      : best
+        ? `Best first-try: ${Math.min(best.bestFirstTry, best.bestTargets)}/${best.bestTargets} · ${best.completions} completion${best.completions === 1 ? '' : 's'}`
+        : 'First completion saved locally.';
     const isUserRiff = this.userRiffs.some((riff) => riff.id === snapshot.riff.id);
+
+    const extraActions = isDrill
+      ? ''
+      : `
+          <button class="action-btn" type="button" data-action="jam">Jam along</button>
+          <button class="action-btn" type="button" data-action="export">Export JSON</button>
+          <button class="action-btn" type="button" data-action="share">Share link</button>
+          ${isUserRiff ? '<button class="action-btn danger" type="button" data-action="delete">Remove from library</button>' : ''}
+        `;
 
     this.el.summaryContent.innerHTML = `
       <div class="summary-head">
-        <div class="summary-kicker">${cleanRun ? 'Clean run' : 'Riff complete'}</div>
+        <div class="summary-kicker">${isDrill ? 'Interval drill' : cleanRun ? 'Clean run' : 'Riff complete'}</div>
         <h2 id="summary-title">${escapeHtml(snapshot.riff.title)}</h2>
         <p>${escapeHtml(snapshot.riff.composer)} · ${escapeHtml(snapshot.riff.keySignature)} · ${escapeHtml(snapshot.riff.timeSignature)} · ${snapshot.riff.tempoBpm} BPM</p>
       </div>
@@ -845,10 +970,7 @@ export class App {
           <button class="action-btn primary" type="button" data-action="again">Play again</button>
           <button class="action-btn" type="button" data-action="hear">Hear full melody</button>
           <button class="action-btn" type="button" data-action="sheet">View sheet</button>
-          <button class="action-btn" type="button" data-action="jam">Jam along</button>
-          <button class="action-btn" type="button" data-action="export">Export JSON</button>
-          <button class="action-btn" type="button" data-action="share">Share link</button>
-          ${isUserRiff ? '<button class="action-btn danger" type="button" data-action="delete">Remove from library</button>' : ''}
+          ${extraActions}
           <button class="action-btn" type="button" data-action="choose">Choose another riff</button>
           <p class="fine-print">Progress is stored only on this device. No accounts, no tracking.</p>
         </section>
@@ -869,7 +991,12 @@ export class App {
     if (!current) return;
 
     if (action === 'again') {
-      await this.startRiff(current.riff.id);
+      if (this.sessionKind === 'drill') {
+        const interval = drillInterval(current.riff);
+        if (interval !== null) await this.startDrill(interval);
+      } else {
+        await this.startRiff(current.riff.id);
+      }
     } else if (action === 'choose') {
       this.showStartScreen();
     } else if (action === 'hear') {
@@ -934,6 +1061,7 @@ export class App {
     this.el.startScreen.hidden = false;
     this.setAppInert(true);
     this.refreshLibrary();
+    this.renderProgressPanel();
     this.updateLibraryButtons();
     if (this.settings.lastRiffId && findRiff(this.riffs, this.settings.lastRiffId)) {
       this.el.librarySelect.value = this.settings.lastRiffId;
