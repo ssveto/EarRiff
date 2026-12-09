@@ -18,7 +18,7 @@ Open the printed `Local` URL, or the `Network` URL on a phone connected to the s
 ```bash
 npm run build       # typecheck + production build
 npm run preview     # serve the built PWA
-npm test            # 108 unit tests
+npm test            # 114 unit tests
 npm run typecheck
 ```
 
@@ -38,7 +38,7 @@ Requires Node 20.19+ (Node 22+ recommended). The app has no runtime dependencies
    - `Labels: Off` keeps note names hidden; turn them on after you have solved a phrase if you want to check yourself.
    - The treble-clef button opens the solved-slice staff peek. It never shows the active mystery pitch.
 
-**Other modes:** the start screen also opens **Jam mode**, the **step/grid editor**, the **sheet viewer**, **JSON/MIDI import**, and the **catalogue** metadata tool. Jam mode plays a count-in on the audio clock, loops the left hand, and lets you play the melody live. The editor builds canonical riffs from tap input or a touch piano roll, with duration chips, phrase grouping, preview, and validation. The sheet viewer engraves the whole riff and can print or download an SVG. MIDI import lets you pick the melody track and optionally transpose it by octaves. The catalogue tool exports or imports tiers, tags, collections, and public-domain records without touching the notes. Imported riffs live only on the device.
+**Other modes:** the start screen also opens **Ear training**, **Jam mode**, the **step/grid editor**, the **sheet viewer**, **JSON/MIDI import**, and the **catalogue** metadata tool. Ear training names intervals or single notes. Jam mode plays a count-in on the audio clock, loops the left hand, and lets you play the melody live. The editor builds canonical riffs from tap input or a touch piano roll, with duration chips, phrase grouping, preview, and validation. The sheet viewer engraves the whole riff and can print or download an SVG. MIDI import lets you pick the melody track and optionally transpose it by octaves. The catalogue tool exports or imports tiers, tags, collections, and public-domain records without touching the notes. Imported riffs live only on the device.
 
 **Browsing:** filter the pool by collection, tier, or category; search titles/composers/tags; sort by featured/community picks/easiest/A–Z/random; or press **Surprise me**. Tiers, collections, and public-domain records live in `src/data/pool.ts`, separate from the note data.
 
@@ -64,7 +64,7 @@ Requires Node 20.19+ (Node 22+ recommended). The app has no runtime dependencies
 - **Full-sheet viewer:** derived enharmonics, key/time signatures, rests, ties, beamed note groups, note values, ledger lines, system wrapping, playback highlight, print stylesheet, and standalone SVG download.
 - **Compound meter:** 6/8, 9/8, and 12/8 are first-class in validation, measure length, REST handling, beaming (dotted-quarter beats), the editor, the piano roll, and MIDI import.
 - **Practice history and interval drills:** a local streak, run/note/first-try totals, and three buttons that build a short riff around your weakest intervals. All of it stays in IndexedDB; nothing is uploaded.
-- **Name-that-interval quiz:** hear a root and a second note, name the distance. Ascending or descending, a selectable 1–12 interval set, 1–9 keyboard shortcuts, and per-interval results that feed the same weak-interval stats.
+- **Ear-training quiz:** two modes on one screen. *Intervals* plays a root and a second note and you name the distance (ascending or descending, selectable 1–12 set). *Notes* plays one pitch in octave 3–4 and you name it (naturals or all twelve, sharps for black keys). 1–9 keyboard shortcuts; every answer feeds the practice stats.
 - **Local library:** JSON export/import, MIDI import, duplicate detection, delete, IndexedDB with a localStorage fallback.
 - **Catalogue metadata transfer:** export or import the separate tier/category/tag/collection/public-domain layer as JSON. Imported metadata is a local overlay; it never changes riff notes and can be reset to the shipped catalogue.
 - **URL sharing:** compressed canonical JSON in `#riff=`, schema-validated and never fetched or evaluated.
@@ -92,6 +92,7 @@ src/
   game/JamSession.ts       Audio-clock jam loop and count-in
   game/progress.ts         Local practice history, streaks, weak intervals, drill riffs
   game/intervalQuiz.ts     Interval-question generation and answer checking
+  game/noteQuiz.ts         Single-note question generation and answer checking
   music/roll.ts            Pure piano-roll insert/move/resize/remove helpers
   music/score.ts           Note values, rests, ties, key-signature engraving helpers
   music/theory.ts          MIDI/frequency, spelling, staff steps, ticks, measures, hints
@@ -100,14 +101,14 @@ src/
   types/riff.ts            Canonical data types
   ui/App.ts                App controller, start screen, browser, HUD, summary, library actions
   ui/EditorView.ts         Step-input and piano-roll editor controller
-  ui/IntervalView.ts       Name-that-interval training screen
+  ui/EarTrainingView.ts    Interval and note-naming training screen
   ui/JamView.ts            Jam-mode screen
   ui/Keyboard.ts           Dynamic DOM keyboard and key visual states
   ui/PianoRoll.ts          Touch piano-roll grid and drag interaction
   ui/SheetView.ts          Full-score viewer, print, and SVG download
   ui/StaffPeek.ts          Solved-slice SVG staff
   main.ts                  Boot + service worker registration
-tests/                     Theory, validation, game loop, transfer, catalogue, MIDI, roll, score, pool, and progress tests
+tests/                     Theory, validation, game loop, transfer, catalogue, MIDI, roll, score, pool, progress, and ear-training tests
 deploy/                    Nginx vhost, VPS update script, and deployment notes
 ```
 

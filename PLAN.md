@@ -1,6 +1,6 @@
 # EarRiff — Product & Implementation Plan
 
-**Status:** Phases 1, 2, 2.5, 3.1, and 4 are shipped. The library has a 34-riff curated pool, six named collections, tier/category/search filters, beamed sheet engraving, catalogue metadata import/export, and manual MIDI track selection with octave transposition. Compound meter, a local practice-history layer with weak-interval drills, and a name-that-interval quiz are in. The remaining content/tooling follow-ups are further pool growth and optional beaming polish. The staff peek must never leak the active mystery note.
+**Status:** Phases 1, 2, 2.5, 3.1, and 4 are shipped. The library has a 34-riff curated pool, six named collections, tier/category/search filters, beamed sheet engraving, catalogue metadata import/export, and manual MIDI track selection with octave transposition. Compound meter, a local practice-history layer with weak-interval drills, and an ear-training quiz for intervals and single notes are in. The remaining content/tooling follow-ups are further pool growth and optional beaming polish. The staff peek must never leak the active mystery note.
 
 ## Product guardrails
 
@@ -202,17 +202,28 @@ Implementation: `src/ui/SheetView.ts`, engraving helpers in `src/music/score.ts`
 
 Implementation: `src/game/progress.ts`, with per-note first-try tracking in `src/game/EarTrainer.ts`.
 
-### 5.3 Name-that-interval quiz
+### 5.3 Ear-training quiz
+
+**Intervals**
 
 - [x] Hear a root and a target, then choose the distance from a grid of interval names.
 - [x] Ascending and descending modes, with the root kept inside E♭3–C6.
 - [x] Selectable 1–12 interval set; the default is M2, M3, P4, P5, P8.
 - [x] Correct/incorrect marking, session score, replay, and explicit next question.
+
+**Notes**
+
+- [x] Hear one pitch in octave 3–4 and name it; the octave is revealed only in feedback.
+- [x] Naturals-only or all twelve pitch classes; black keys are named with sharps.
+- [x] Never repeats the previous pitch class while another option exists.
+
+**Shared**
+
 - [x] 1–9 keyboard shortcuts on desktop.
-- [x] Every answer feeds the same per-interval stats as riff play and counts toward the daily streak, without changing riff run/note totals.
+- [x] Every answer feeds the per-interval or per-pitch stats and counts toward the daily streak, without changing riff run/note totals.
 - [x] Question generation and answer checking are pure and unit-tested.
 
-Implementation: `src/game/intervalQuiz.ts`, `src/ui/IntervalView.ts`.
+Implementation: `src/game/intervalQuiz.ts`, `src/game/noteQuiz.ts`, `src/ui/EarTrainingView.ts`.
 
 ## Riff pool & campaign plan
 
