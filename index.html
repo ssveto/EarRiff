@@ -102,7 +102,7 @@
 
         <div class="start-tools" aria-label="Riff tools">
           <button id="tool-jam" class="tool-btn" type="button">▶ Jam mode</button>
-          <button id="tool-intervals" class="tool-btn" type="button">◉ Train intervals</button>
+          <button id="tool-ear" class="tool-btn" type="button">◉ Ear training</button>
           <button id="tool-editor" class="tool-btn" type="button">✎ Create riff</button>
           <button id="tool-sheet" class="tool-btn" type="button">◫ Sheet</button>
           <button id="tool-import" class="tool-btn" type="button">⇩ Import JSON</button>
@@ -400,43 +400,56 @@
       </div>
     </section>
 
-    <section id="interval-screen" class="tool-screen" aria-label="Interval training" hidden>
+    <section id="ear-screen" class="tool-screen" aria-label="Ear training" hidden>
       <div class="tool-panel interval-panel">
         <header class="tool-head">
           <div>
             <p class="eyebrow">Ear training</p>
-            <h2>Name that interval</h2>
+            <h2>Hear it, name it</h2>
           </div>
           <div class="tool-head-actions">
-            <span id="interval-count" class="pill">Not started</span>
-            <button id="interval-close" class="tool-btn" type="button">Close</button>
+            <span id="ear-count" class="pill">Not started</span>
+            <button id="ear-close" class="tool-btn" type="button">Close</button>
           </div>
         </header>
 
-        <div class="interval-settings">
-          <div class="mode-switch" role="group" aria-label="Direction">
-            <button id="interval-dir-up" class="tool-btn slim" type="button" aria-pressed="true">Ascending</button>
-            <button id="interval-dir-down" class="tool-btn slim" type="button" aria-pressed="false">Descending</button>
-          </div>
-          <div id="interval-set" class="interval-set" role="group" aria-label="Intervals to practise"></div>
+        <div class="ear-tabs mode-switch" role="tablist" aria-label="Exercise">
+          <button id="ear-tab-intervals" class="tool-btn slim" type="button" role="tab" aria-selected="true">Intervals</button>
+          <button id="ear-tab-notes" class="tool-btn slim" type="button" role="tab" aria-selected="false">Notes</button>
         </div>
 
-        <p id="interval-status" class="interval-status tone-neutral" role="status" aria-live="polite">
+        <div id="ear-interval-settings" class="interval-settings">
+          <div class="mode-switch" role="group" aria-label="Direction">
+            <button id="ear-dir-up" class="tool-btn slim" type="button" aria-pressed="true">Ascending</button>
+            <button id="ear-dir-down" class="tool-btn slim" type="button" aria-pressed="false">Descending</button>
+          </div>
+          <div id="ear-interval-set" class="interval-set" role="group" aria-label="Intervals to practise"></div>
+        </div>
+
+        <div id="ear-note-settings" class="interval-settings" hidden>
+          <div class="mode-switch" role="group" aria-label="Note pool">
+            <button id="ear-note-natural" class="tool-btn slim" type="button" aria-pressed="true">Naturals</button>
+            <button id="ear-note-chromatic" class="tool-btn slim" type="button" aria-pressed="false">All 12 notes</button>
+          </div>
+          <p class="ear-hint">Black keys are named with sharps.</p>
+        </div>
+
+        <p id="ear-status" class="interval-status tone-neutral" role="status" aria-live="polite">
           Choose intervals, then press Start.
         </p>
 
         <div class="interval-stage">
           <div class="interval-controls">
-            <button id="interval-start" class="tool-btn primary" type="button">Start</button>
-            <button id="interval-play" class="tool-btn" type="button" disabled>Hear it again</button>
-            <button id="interval-next" class="tool-btn" type="button" disabled>Next interval</button>
+            <button id="ear-start" class="tool-btn primary" type="button">Start</button>
+            <button id="ear-play" class="tool-btn" type="button" disabled>Hear it again</button>
+            <button id="ear-next" class="tool-btn" type="button" disabled>Next</button>
           </div>
-          <div id="interval-answers" class="interval-answers" role="group" aria-label="Answer"></div>
+          <div id="ear-answers" class="interval-answers" role="group" aria-label="Answer"></div>
         </div>
 
         <p class="jam-hint">
-          You hear a root and a second note. Name the distance. Answers feed the interval stats
-          behind the weak-interval drills; nothing leaves this device.
+          Intervals play a root then a second note; notes play a single pitch in octaves 3–4.
+          Answers feed the practice stats; nothing leaves this device.
         </p>
       </div>
     </section>

@@ -30,6 +30,8 @@ export interface PracticeHistory {
   days: Record<string, PracticeDay>;
   /** Keyed by signed semitone distance, e.g. "7" or "-3". */
   intervals: Record<string, IntervalStat>;
+  /** Absolute-pitch stats, keyed by pitch class "0" through "11". */
+  pitches: Record<string, IntervalStat>;
   lastPracticedAt: string | null;
 }
 
@@ -67,6 +69,7 @@ export function emptyHistory(): PracticeHistory {
     firstTry: 0,
     days: {},
     intervals: {},
+    pitches: {},
     lastPracticedAt: null,
   };
 }
@@ -115,6 +118,18 @@ export function sanitizeHistory(raw: unknown): PracticeHistory {
       const attempts = count(value.attempts);
       if (attempts === 0) continue;
       history.intervals[key] = {
+        attempts,
+        firstTry: Math.min(attempts, count(value.firstTry)),
+      };
+    }
+  }
+
+  if (isRecord(raw.pitches)) {
+    for (const [key, value] of Object.entries(raw.pitches)) {
+      if (!/^\d{1,2}$/.test(key) || Number(key) > 11 || !isRecord(value)) continue;
+      const attempts = count(value.attempts);
+      if (attempts === 0) continue;
+      history.pitches[key] = {
         attempts,
         firstTry: Math.min(attempts, count(value.firstTry)),
       };
@@ -235,9 +250,40 @@ export function recordQuizAnswer(
   };
 }
 
+/**
+ * Fold one absolute-pitch answer into the pitch-class stats. Like the interval
+ * quiz, this counts toward the day's practice but not riff accuracy.
+ */
+export function recordPitchAnswer(
+  history: PracticeHistory,
+  pitchClass: number,
+  correct: boolean,
+  at = new Date(),
+): PracticeHistory {
+  const key = String(((Math.round(pitchClass) % 12) + 12) % 12);
+  const day = dayKey(at);
+  const previousDay = history.days[day] ?? { runs: 0, notes: 0, firstTry: 0, quiz: 0 };
+  const previous = history.pitches[key] ?? { attempts: 0, firstTry: 0 };
+
+  return {
+    ...history,
+    days: {
+      ...history.days,
+      [day]: { ...previousDay, quiz: previousDay.quiz + 1 },
+    },
+    pitches: {
+      ...history.pitches,
+      [key]: {
+        attempts: previous.attempts + 1,
+        firstTry: previous.firstTry + (correct ? 1 : 0),
+      },
+    },
+    lastPracticedAt: at.toISOString(),
+  };
+}
+
 /** Interval name without direction, e.g. "M3" or "M2+1 oct". */
-export function intervalName(semitones: number): string {
-  const size = Math.abs(semitones);
+export function intervalName(semitones: number): string {  const size = Math.abs(semitones);
   if (size === 0) return 'unison';
 
   const octaves = Math.floor(size / 12);

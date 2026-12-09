@@ -7,6 +7,7 @@ import {
   intervalLabel,
   intervalName,
   practiceStreak,
+  recordPitchAnswer,
   recordQuizAnswer,
   recordRun,
   sanitizeHistory,
@@ -124,6 +125,17 @@ describe('practice history', () => {
     expect(history.days['2026-12-08']).toEqual({ runs: 1, notes: 1, firstTry: 1, quiz: 1 });
   });
 
+  it('records absolute-pitch answers by pitch class', () => {
+    let history = recordPitchAnswer(emptyHistory(), 6, true, new Date(2026, 11, 9));
+    history = recordPitchAnswer(history, 6, false, new Date(2026, 11, 9));
+    history = recordPitchAnswer(history, 13, true, new Date(2026, 11, 9));
+
+    expect(history.pitches['6']).toEqual({ attempts: 2, firstTry: 1 });
+    expect(history.pitches['1']).toEqual({ attempts: 1, firstTry: 1 });
+    expect(history.notes).toBe(0);
+    expect(history.days['2026-12-09']).toEqual({ runs: 0, notes: 0, firstTry: 0, quiz: 3 });
+  });
+
   it('sanitises junk out of stored history', () => {
     const history = sanitizeHistory({
       version: 1,
@@ -139,6 +151,11 @@ describe('practice history', () => {
         '0': { attempts: 0, firstTry: 0 },
         bad: { attempts: 2, firstTry: 1 },
       },
+      pitches: {
+        '4': { attempts: 2, firstTry: 1 },
+        '12': { attempts: 5, firstTry: 5 },
+        bad: { attempts: 2, firstTry: 1 },
+      },
       lastPracticedAt: 42,
     });
     expect(history.runs).toBe(4);
@@ -148,6 +165,8 @@ describe('practice history', () => {
     expect(history.days['2026-12-09']).toEqual({ runs: 2, notes: 6, firstTry: 3, quiz: 0 });
     expect(history.intervals['5']).toEqual({ attempts: 3, firstTry: 3 });
     expect(history.intervals['0']).toBeUndefined();
+    expect(history.pitches['4']).toEqual({ attempts: 2, firstTry: 1 });
+    expect(history.pitches['12']).toBeUndefined();
     expect(history.lastPracticedAt).toBeNull();
     expect(sanitizeHistory(null)).toEqual(emptyHistory());
   });
