@@ -1,6 +1,6 @@
 # EarRiff — Product & Implementation Plan
 
-**Status:** Phases 1, 2, 2.5, 3.1, and 4 are shipped. The library has a 26-riff curated pool, six named collections, tier/category/search filters, beamed sheet engraving, catalogue metadata import/export, and manual MIDI track selection with octave transposition. The remaining content/tooling follow-ups are further pool growth and optional beaming polish. The staff peek must never leak the active mystery note.
+**Status:** Phases 1, 2, 2.5, 3.1, and 4 are shipped. The library has a 34-riff curated pool, six named collections, tier/category/search filters, beamed sheet engraving, catalogue metadata import/export, and manual MIDI track selection with octave transposition. Compound meter and a local practice-history layer with weak-interval drills are in. The remaining content/tooling follow-ups are further pool growth and optional beaming polish. The staff peek must never leak the active mystery note.
 
 ## Product guardrails
 
@@ -19,7 +19,7 @@
 - Integer ticks at **480 PPQ**. No floating-point seconds.
 - Measure length derived from `timeSignature`; never hardcoded to 1920.
 - Enharmonic spelling derived at render time from `keySignature`.
-- v1 time signatures: `4/4`, `3/4`, `2/4`, `3/8`. Compound meter is not supported yet; the MIDI importer rejects it rather than forcing a simple meter.
+- v1 time signatures: `4/4`, `3/4`, `2/4`, `3/8`, `6/8`, `9/8`, `12/8`. Compound meters group in dotted-quarter beats; other meters (including 5/4 and 5/8) are rejected rather than forced.
 - Note 1 is auto-played and marked as the given anchor. The player starts hunting note 2.
 - Consecutive identical pitches still require an explicit Confirm.
 - The anchor is excluded from first-try statistics. Hints-used counts a target at most once.
@@ -178,9 +178,33 @@ Implementation: `src/data/midi.ts`.
 
 Implementation: `src/ui/SheetView.ts`, engraving helpers in `src/music/score.ts`, metadata in `src/data/pool.ts`.
 
+## Phase 5 — Compound meter and practice history (shipped)
+
+### 5.1 Compound meter
+
+- [x] `6/8`, `9/8`, and `12/8` in the canonical `TimeSignature` union and validator.
+- [x] `isCompoundMeter` / `beatTicks` / `beatsPerMeasure` helpers; measure length stays derived.
+- [x] Beam groups follow dotted-quarter beats, including six 16ths inside one beat.
+- [x] A complete compound measure is engraved as a whole-measure rest instead of a half plus a quarter.
+- [x] MIDI import accepts compound signatures and still rejects 5/4, 5/8, and other unsupported meters.
+- [x] Editor duration row gains a dotted half; the piano roll ruler and beat grid use the conducted beat.
+- [x] Greensleeves and Morning Mood ship in 6/8.
+
+### 5.2 Practice history and weak-interval drills
+
+- [x] Local history: runs, target notes, first-try notes, per-day totals, per-interval totals.
+- [x] Streak counts consecutive practised days and tolerates today being unplayed.
+- [x] Start-screen panel shows streak, riffs finished, notes solved, and first-try rate.
+- [x] Weak intervals are ranked after two attempts; a "starter" set is shown before there is data.
+- [x] Drill buttons build a short synthetic riff that alternates one interval, using the normal ear-first loop.
+- [x] Drill results feed interval stats but never create a riff completion stat.
+- [x] History is sanitised on load, pruned to 180 days, and stored only in IndexedDB/localStorage.
+
+Implementation: `src/game/progress.ts`, with per-note first-try tracking in `src/game/EarTrainer.ts`.
+
 ## Riff pool & campaign plan
 
-The pool now has **26 shipped riffs**, not the earlier four-riff vertical slice. It is still a curated collection, not an undifferentiated dump.
+The pool now has **34 shipped riffs**, not the earlier four-riff vertical slice. It is still a curated collection, not an undifferentiated dump.
 
 ### Campaign tiers
 
@@ -293,6 +317,7 @@ The full genre-by-genre reservoir, with suitability notes and copyright traps, l
 
 - Volume/mute control and per-instrument preview.
 - Tempo slider and phrase loop practice.
+- Practice history charts and per-riff timelines.
 - Haptics on confirm/miss (where supported).
 - MIDI keyboard input (Web MIDI).
 - Multi-touch chord input.
@@ -300,4 +325,4 @@ The full genre-by-genre reservoir, with suitability notes and copyright traps, l
 - Custom keyboard windows and left-handed layout.
 - Install-prompt UX and update toast.
 - Screen-reader polish and reduced-motion audit.
-- Practice history charts, streaks, and "weak interval" drills.
+- Weak-interval drills with selectable direction sets.

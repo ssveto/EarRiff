@@ -4,7 +4,7 @@
 
 EarRiff is a mobile-first, offline-capable PWA. It plays a target note, hides the keyboard until you tap, and makes you commit to an answer with **Confirm** — so you learn the contour of a riff by ear instead of reading it off the keys. Once a note is solved, the phrase plays back in tempo, and the completed riff turns into a cheat sheet of note names and left-hand chords you can take to a real piano.
 
-Phases 1, 2, 2.5, and 3.1 are built, plus Phase 4: full-sheet viewer, print/SVG export, tiered library browser, catalogue metadata transfer, and a 26-riff curated pool. See [PLAN.md](./PLAN.md) for the remaining polish.
+Phases 1, 2, 2.5, and 3.1 are built, plus Phase 4: full-sheet viewer, print/SVG export, tiered library browser, catalogue metadata transfer, and a 34-riff curated pool. Compound meter (6/8, 9/8, 12/8) and a local practice-history layer with weak-interval drills are in. See [PLAN.md](./PLAN.md) for the remaining polish.
 
 ## Quick start
 
@@ -18,7 +18,7 @@ Open the printed `Local` URL, or the `Network` URL on a phone connected to the s
 ```bash
 npm run build       # typecheck + production build
 npm run preview     # serve the built PWA
-npm test            # 78 unit tests
+npm test            # 98 unit tests
 npm run typecheck
 ```
 
@@ -46,9 +46,11 @@ Requires Node 20.19+ (Node 22+ recommended). The app has no runtime dependencies
 
 **PWA caveat:** service workers require a secure context. `localhost` is fine; `http://192.168.x.x` is not. Gameplay works over plain LAN HTTP, but install/offline testing needs HTTPS or a deployed build. A tunnel such as `cloudflared` or any HTTPS static host works.
 
+**Deployed build:** https://piano.remi.ba serves `dist/` from the VPS at `/srv/earriff/repo`. Updates are `sudo -u earriff /usr/local/bin/earriff-deploy`; see [deploy/README.md](./deploy/README.md).
+
 ## What is built
 
-- **Twenty-six public-domain starter riffs:** Für Elise, Ode to Joy, Twinkle Twinkle, Mary Had a Little Lamb, London Bridge, Row Row Row Your Boat, Frère Jacques, Beethoven’s Fifth, Minuet in G, Canon in D, Amazing Grace, Korobeiniki, Old MacDonald, Hot Cross Buns, Baa Baa Black Sheep, The Itsy Bitsy Spider, Silent Night, Joy to the World, Deck the Halls, Away in a Manger, Brahms’ Lullaby, All Through the Night, Hush Little Baby, The Blue Danube, Gymnopédie No. 1, and Träumerei.
+- **Thirty-four public-domain starter riffs:** Für Elise, Ode to Joy, Twinkle Twinkle, Mary Had a Little Lamb, London Bridge, Row Row Row Your Boat, Frère Jacques, Beethoven’s Fifth, Minuet in G, Canon in D, Amazing Grace, Korobeiniki, Old MacDonald, Hot Cross Buns, Baa Baa Black Sheep, The Itsy Bitsy Spider, Silent Night, Joy to the World, Deck the Halls, Away in a Manger, Brahms’ Lullaby, All Through the Night, Hush Little Baby, The Blue Danube, Gymnopédie No. 1, Träumerei, Happy Birthday, Au Clair de la Lune, Jingle Bells, Yankee Doodle, Bridal Chorus, Greensleeves, Morning Mood, and Habanera.
 - **Tiered library browser:** collection, category, and tier filters; search; community-picks/featured/easiest/A–Z/random sorting; and **Surprise me**.
 - **Curated collections:** First Contacts, First Christmas, Classical Cornerstones, Lullabies for Late Nights, Hymns & Folk, and 90-Second Wins.
 - **Ear-first game loop:** note 1 is a given anchor; notes 2..N are hunted in order.
@@ -60,6 +62,8 @@ Requires Node 20.19+ (Node 22+ recommended). The app has no runtime dependencies
 - **Jam mode:** audio-clock count-in, looping accompaniment in block/arpeggio/bass patterns, tempo slider, metronome, and live right-hand play.
 - **Step editor and piano roll:** duration picker, tap-key input, phrase grouping, octave shift, undo/clear, preview, live validation, AI-prompt copy, plus a 16th-note touch grid with move/resize, snap, phrase colours, and keyboard editing.
 - **Full-sheet viewer:** derived enharmonics, key/time signatures, rests, ties, beamed note groups, note values, ledger lines, system wrapping, playback highlight, print stylesheet, and standalone SVG download.
+- **Compound meter:** 6/8, 9/8, and 12/8 are first-class in validation, measure length, REST handling, beaming (dotted-quarter beats), the editor, the piano roll, and MIDI import.
+- **Practice history and interval drills:** a local streak, run/note/first-try totals, and three buttons that build a short riff around your weakest intervals. All of it stays in IndexedDB; nothing is uploaded.
 - **Local library:** JSON export/import, MIDI import, duplicate detection, delete, IndexedDB with a localStorage fallback.
 - **Catalogue metadata transfer:** export or import the separate tier/category/tag/collection/public-domain layer as JSON. Imported metadata is a local overlay; it never changes riff notes and can be reset to the shipped catalogue.
 - **URL sharing:** compressed canonical JSON in `#riff=`, schema-validated and never fetched or evaluated.
@@ -85,6 +89,7 @@ src/
   data/transfer.ts         JSON export/import, compressed #riff= sharing
   game/EarTrainer.ts       Pure-ish ear-training state machine (no DOM)
   game/JamSession.ts       Audio-clock jam loop and count-in
+  game/progress.ts         Local practice history, streaks, weak intervals, drill riffs
   music/roll.ts            Pure piano-roll insert/move/resize/remove helpers
   music/score.ts           Note values, rests, ties, key-signature engraving helpers
   music/theory.ts          MIDI/frequency, spelling, staff steps, ticks, measures, hints
@@ -99,7 +104,8 @@ src/
   ui/SheetView.ts          Full-score viewer, print, and SVG download
   ui/StaffPeek.ts          Solved-slice SVG staff
   main.ts                  Boot + service worker registration
-tests/                     Theory, validation, game loop, transfer, catalogue, MIDI, roll, score, and pool tests
+tests/                     Theory, validation, game loop, transfer, catalogue, MIDI, roll, score, pool, and progress tests
+deploy/                    Nginx vhost, VPS update script, and deployment notes
 ```
 
 All sequenced playback is scheduled against `AudioContext.currentTime`. `setTimeout`/`setInterval` only handle UI pacing, playback completion fallbacks, and the jam scheduler's lookahead window — they never place a musical note.
@@ -108,7 +114,7 @@ All sequenced playback is scheduled against `AudioContext.currentTime`. `setTime
 
 - Pitches are **MIDI integers** (`60` = C4). No `"G#4"` strings in the schema.
 - Time is **integer ticks at 480 PPQ** (`480` quarter, `240` eighth, `360` dotted eighth, `120` sixteenth). No floating-point seconds.
-- Measure length is derived from the time signature. Supported v1 signatures: `4/4`, `3/4`, `2/4`, `3/8`.
+- Measure length is derived from the time signature. Supported v1 signatures: `4/4`, `3/4`, `2/4`, `3/8`, `6/8`, `9/8`, `12/8`. 6/8, 9/8, and 12/8 group in dotted-quarter beats.
 - Enharmonic spelling (`F♯` vs `G♭`) is derived at render time from `keySignature`.
 - `validateRiff(data)` enforces:
   - MIDI 0–127, non-negative integer ticks, positive durations.
